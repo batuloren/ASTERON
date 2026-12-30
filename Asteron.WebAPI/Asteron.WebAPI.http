@@ -1,0 +1,6 @@
+@Asteron.WebAPI_HostAddress = http://localhost:5251
+
+GET {{Asteron.WebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
