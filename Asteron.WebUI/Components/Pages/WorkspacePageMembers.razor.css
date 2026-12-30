@@ -1,0 +1,345 @@
+.collaborators-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.collaborators-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.collaboratos-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #172b4d;
+    letter-spacing: -0.015em;
+}
+
+.collaborators-quota {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background-color: #f1f2f4;
+    border: 1px solid #dcdfe4;
+    font-size: 12px;
+    font-weight: 600;
+    color: #44546f;
+    line-height: 1.4;
+}
+
+/* Sekmeler */
+.collaborators-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.collaborators-tab {
+    position: relative;
+    padding: 8px 4px 10px;
+    border: none;
+    background: transparent;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #44546f;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+    .collaborators-tab:hover {
+        color: #172b4d;
+    }
+
+    .collaborators-tab.is-active {
+        color: #0c66e4;
+    }
+
+        .collaborators-tab.is-active::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 2px;
+            background-color: #0c66e4;
+            border-radius: 2px 2px 0 0;
+        }
+
+/* Açıklama ve Davet Butonu */
+.collaborators-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e5e7eb;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.collaborators-description {
+    margin: 0;
+    max-width: 680px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #44546f;
+}
+
+.invite-member-btn {
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 6px;
+    background-color: #0c66e4;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+    .invite-member-btn:hover {
+        background-color: #0055cc;
+    }
+
+.invite-icon {
+    font-size: 13px;
+    line-height: 1;
+}
+
+/* Filtre Alanı */
+.collaborators-filter-row {
+    padding-bottom: 18px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.member-filter-input {
+    width: 100%;
+    max-width: 260px;
+    height: 34px;
+    padding: 0 11px;
+    border: 1px solid #dcdfe4;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #172b4d;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .member-filter-input::placeholder {
+        color: #626f86;
+    }
+
+    .member-filter-input:focus {
+        border-color: #0c66e4;
+        box-shadow: 0 0 0 1px #0c66e4;
+    }
+
+/* Üye Listesi */
+.members-list {
+    display: flex;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 6px;
+    border-bottom: 1px solid #ebecf0;
+    transition: background-color 0.12s ease;
+}
+
+    .member-row:hover {
+        background-color: #f7f8f9;
+    }
+
+.member-info-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.member-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #ff991f;
+    color: #172b4d;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+    user-select: none;
+}
+
+.member-identity {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.member-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #172b4d;
+}
+
+.member-username {
+    font-size: 13px;
+    color: #626f86;
+    word-break: break-all;
+}
+
+.member-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.role-badge-btn {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid #dcdfe4;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #44546f;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+}
+
+@media (max-width: 768px) {
+    .collaborators-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .member-filter-input {
+        max-width: 100%;
+    }
+
+    .member-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.remove-member-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid #fecaca;
+    background-color: #fef2f2;
+    color: #dc2626;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+    .remove-member-btn:hover {
+        background-color: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+
+/* Modal Overlay ve Kutu */
+.remove-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.remove-modal-box {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 22px 24px;
+    width: 100%;
+    max-width: 390px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+}
+
+    .remove-modal-box h4 {
+        margin: 0 0 8px 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .remove-modal-box p {
+        margin: 0 0 20px 0;
+        font-size: 0.9rem;
+        color: #475569;
+        line-height: 1.5;
+    }
+
+.remove-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.btn-cancel {
+    padding: 8px 14px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+    .btn-cancel:hover:not(:disabled) {
+        background: #f8fafc;
+    }
+
+.btn-confirm-remove {
+    padding: 8px 14px;
+    border-radius: 7px;
+    border: none;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+    .btn-confirm-remove:hover:not(:disabled) {
+        background: #b91c1c;
+    }

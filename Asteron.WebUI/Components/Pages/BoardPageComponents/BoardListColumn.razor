@@ -1,0 +1,236 @@
+﻿@using Asteron.Shared.Models.Lists
+@using Asteron.Shared.Models.TaskCards
+
+@using Asteron.Shared.DTOs.Lists
+@using Asteron.Shared.DTOs.TaskCards
+
+@using Asteron.WebUI.Components.Pages.Modals
+@using Asteron.WebUI.Services
+
+@inject TaskCardApiService TaskCardApi
+
+<section class="board-list">
+
+    <div class="board-list-header">
+        <h4 class="board-list-title">@List.Name</h4>
+
+        <div class="list-options-container">
+            <button type="button"
+                    class="list-options-btn"
+                    @onclick="() => _showListOptions = !_showListOptions">
+                •••
+            </button>
+
+            @if (_showListOptions)
+            {
+                <ListOptionsModal ListName="@List.Name"
+                                  OnClose="() => _showListOptions = false"
+                                  OnRename="RenameListAsync"
+                                  OnArchiveList="ArchiveListAsync"
+                                  OnArchiveCards="ArchiveAllCardsAsync" />
+            }
+        </div>
+    </div>
+    
+    <div class="board-list-cards">
+        @if (_isLoadingCards)
+        {
+            <div class="card-status">Kartlar yükleniyor...</div>
+        }
+        else if (_cards.Count == 0)
+        {
+            <div class="card-status">Henüz kart yok.</div>
+        }
+
+        else
+        {
+            @foreach (var card in _cards)
+            {
+                if (card is null) continue;
+
+                <TaskCardItem @key="card.Id"
+                              Card="card"
+                              OnCardSelected="HandleCardSelected" />
+            }
+        }
+    </div>
+
+    @if (_isAddingCard)
+    {
+        <div class="add-card-box">
+            <input type="text"
+                   class="add-card-input"
+                   placeholder="Kart başlığı..."
+                   @bind="_newCardTitle"
+                   @bind:event="oninput"
+                   @onkeydown="OnCardKeyDown"
+                   autofocus />
+
+            <div class="add-card-actions">
+                <button type="button" @onclick="AddCardAsync">Ekle</button>
+                <button type="button" @onclick="() => _isAddingCard = false">İptal</button>
+            </div>
+        </div>
+    }
+
+    else
+    {
+        <button type="button"
+                class="add-card-btn"
+                @onclick="StartAddCard">
+            + Kart Ekle
+        </button>
+    }
+</section>
+
+@code {
+
+    //Ana Sayfadan (BoardPage) bu sütuna gelen liste verisi ; bileşenin çalışabilmesi için zorunlu parametre
+    [Parameter, EditorRequired]
+    public GetListsByBoardIdResponse List { get; set; } = default!;
+
+    //Ana Sayfadan gelen kullanıcının bilgisi.
+    [Parameter, EditorRequired]
+    public Guid CurrentUserGuid { get; set; }
+
+    //Bu sütundaki bir karta tıklandığında, üst bileşene seçilen kartı bildiren callback
+    [Parameter]
+    public EventCallback<GetTaskCardListByListIdResponse> OnCardClicked { get; set; }
+
+    //Bu listeye ait tüm kartların tutulduğu yerel koleksiyon
+    private List<GetTaskCardListByListIdResponse> _cards = new();
+
+    //Kartların API'den yüklenme durumunu tutan FLAG
+    private bool _isLoadingCards = true;
+
+    //Bu sütunda "+ Kart Ekle" formunun açık olup olmadığını tutan FLAG
+    private bool _isAddingCard = false;
+
+    //Yeni eklenecek kartın input'a yazılan başlığı
+    private string _newCardTitle = string.Empty;
+
+    //Düzenleme
+    private bool _showListOptions = false;
+
+    //UPDATE NAME PARAMETER
+    [Parameter]
+    public EventCallback<(Guid ListId, string Name)> OnRenameList { get; set; }
+
+    //UPDATE ARCHIVELIST
+    [Parameter]
+    public EventCallback<Guid> OnArchiveList { get; set; }
+
+    //UPDATE ARCHIVETASKCARDLIST
+    [Parameter]
+    public EventCallback<Guid> OnArchiveAllCards { get; set; }
+
+
+    //Bileşen ilk yüklendiğinde bu listenin kartlarını API'den çekmek için çalışır.
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCardsAsync();
+    }
+
+    //List.Id parameterine bağlı olarak bu listeye ait kartları getiren metod
+    private async Task LoadCardsAsync()
+    {
+        //İstek başlarken yükleme durumunu aktif yapıyoruz.
+        _isLoadingCards = true;
+
+        try
+        {
+            //İlgili listenin Id'si ile kartları istiyor; Data null gelirse boş liste atıyoruz.
+            var res = await TaskCardApi.GetAllByListId(List.Id);
+            _cards = res?.Data?
+    .Where(x => x.ArchivedAt == null)
+    .ToList() ?? new();
+        }
+
+        finally
+        {
+            _isLoadingCards = false;
+        }
+    }
+
+    // "+ Kart Ekle" butonuna basıldığında önceki metni temizleyip ekleme kutusunu açan metot
+    private void StartAddCard()
+    {
+        //Input içinde eski metin kalmasın diye sıfırlıyoruz.
+        _newCardTitle = string.Empty;
+
+        //Yeni kart formunu görünür hale getiriyoruz.
+        _isAddingCard = true;
+    }
+
+    //Kart başlığı input'unda basılan tuşları yakalayan metot
+    private async Task OnCardKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await AddCardAsync();
+
+        else if (e.Key == "Escape")
+            _isAddingCard = false;
+    }
+
+
+    //Yeni kartı oluşturan, API'ye kaydeden ve bu sütunun kart listesini güncelleyen metot
+    private async Task AddCardAsync()
+    {
+        var title = _newCardTitle.Trim();
+
+        if (string.IsNullOrWhiteSpace(title))
+            return;
+
+        int nextPosition = _cards.Count == 0
+    ? 0
+    : (_cards.Max(c => c.Position) + 1);
+
+        var dto = new TaskCardCreateDTO
+        {
+            listId = List.Id,
+            Name = title,
+            Description = string.Empty,
+            Priority = "Normal",
+            Position = nextPosition,
+            CreatedBy = CurrentUserGuid,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        await TaskCardApi.Add(dto);
+        await LoadCardsAsync();
+
+        _newCardTitle = string.Empty;
+        _isAddingCard = false;
+    }
+
+    //TaskCardItem sayfası içinden gelen kart tıklamasını ana sayfaya ileten metot
+    private async Task HandleCardSelected(GetTaskCardListByListIdResponse card)
+    {
+        //Ana sayfa OnCardClicked olayına bağlıysa seçili kartı yukarı gönderiyoruz.
+        if (OnCardClicked.HasDelegate)
+        {
+            await OnCardClicked.InvokeAsync(card);
+        }
+    }
+
+    //UPDATE
+    private async Task RenameListAsync(string newName)
+    {
+        await OnRenameList.InvokeAsync((List.Id, newName));
+    }
+
+    private async Task ArchiveListAsync()
+    {
+        await OnArchiveList.InvokeAsync(List.Id);
+    }
+
+    private async Task ArchiveAllCardsAsync()
+    {
+        await OnArchiveAllCards.InvokeAsync(List.Id);
+    }
+
+    public async Task RefreshCardsAsync()
+    {
+        await LoadCardsAsync();
+    }
+}

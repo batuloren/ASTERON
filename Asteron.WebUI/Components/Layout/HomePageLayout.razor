@@ -1,0 +1,43 @@
+﻿@inherits LayoutComponentBase
+
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="home-shell">
+    <header class="top-navbar">
+        <div class="navbar-inner">
+
+            <!-- Sol taraf: Logo + Marka adı -->
+            <a href="/" class="navbar-brand">
+                <img src="asteron-logo.png" alt="Asteron" class="navbar-brand-logo" />
+                <span class="navbar-brand-text">Asteron</span>
+            </a>
+
+            <!-- Orta kısım: Araçlar, Çözümler, SSS -->
+            <nav class="navbar-nav" aria-label="Ana Menü">
+                <a href="/#araclar" class="nav-item-link">
+                    <span>Araçlar</span>
+                </a>
+
+                <SolutionsDropdown />
+
+                <NavLink href="/sss"
+                         class="nav-item-link"
+                         ActiveClass="active">
+                    <span>SSS</span>
+                </NavLink>
+            </nav>
+
+            <!-- Sağ taraf: Giriş ve Ücretsiz Kayıt -->
+            <div class="navbar-actions">
+                <a href="/login" class="btn-login">Giriş Yap</a>
+                <a href="/register" class="btn-signup">Ücretsiz Kaydol</a>
+            </div>
+
+        </div>
+    </header>
+
+    <main class="home-main">
+        @Body
+    </main>
+</div>

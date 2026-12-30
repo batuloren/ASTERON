@@ -1,0 +1,123 @@
+﻿@inherits LayoutComponentBase
+
+@inject WorkspaceApiService WorkspaceApi
+@inject AuthenticationStateProvider AuthStateProvider
+
+@using Asteron.Shared.DTOs.Workspaces
+@using Asteron.WebUI.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="asteron-shell">
+
+    <!-- ÜST BAR -->
+    <header class="top-header">
+        <div class="top-header-left">
+
+<a href="/dashboard" class="brand-logo-link">
+    <img src="asteron-logo.png" alt="Asteron" class="brand-logo" />
+    <span>Asteron</span>
+</a>
+        </div>
+
+        <div class="top-header-center">
+            <div class="top-search-box">
+                <span class="top-search-icon">⌕</span>
+                <input type="text"
+                       class="top-search-input"
+                       placeholder="Ara"
+                       aria-label="Ara" />
+            </div>
+        </div>
+
+        <div class="top-header-right">
+            <button type="button" class="top-create-btn">
+                Oluştur
+            </button>
+
+            <div class="top-header-actions">
+                <button type="button" class="icon-action-btn" aria-label="Duyurular">♪</button>
+                <button type="button" class="icon-action-btn" aria-label="Bildirimler">🔔</button>
+                <button type="button" class="icon-action-btn" aria-label="Yardım">?</button>
+                <div class="user-avatar-badge" aria-label="Kullanıcı">BD</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ALT GÖVDE: SOL SIDEBAR + ANA İÇERİK -->
+    <div class="workspace-body">
+
+        <aside class="left-sidebar">
+
+            <!-- SOLDKİ ÇALIŞMA ALANLARI ALANI -->
+            <section class="sidebar-workspaces-section" aria-label="Çalışma Alanları">
+                <div class="sidebar-section-heading">
+                    <span>Çalışma Alanları</span>
+                </div>
+
+                <div class="sidebar-workspaces-slot">
+                    @if (myWorkspaces is not null && myWorkspaces.Count > 0)
+                    {
+                        @foreach (var workspace in myWorkspaces)
+                        {
+                            <a href="@($"/workspace/{workspace.Id}")"
+                               class="sidebar-workspace-item"
+                               @key="workspace.Id">
+                                <span class="sidebar-workspace-icon">
+                                    @(string.IsNullOrEmpty(workspace.Name)
+                                        ? "?"
+                                        : workspace.Name.Substring(0, 1).ToUpper())
+                                </span>
+                                <span class="sidebar-workspace-name">@workspace.Name</span>
+                                <span class="sidebar-workspace-chevron">⌄</span>
+                            </a>
+                        }
+                    }
+                </div>
+            </section>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-divider"></div>
+                <nav class="sidebar-navigation" aria-label="Alt Menü">
+                    <a href="/logout" class="sidebar-link">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Çıkış Yap</span>
+                    </a>
+                </nav>
+            </div>
+
+        </aside>
+
+        <main class="main-canvas">
+            <div class="main-canvas-inner">
+                @Body
+            </div>
+        </main>
+
+    </div>
+
+</div>
+
+@code {
+    private List<WorkspaceListDTO> myWorkspaces = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            if (state.User.Identity?.IsAuthenticated == true)
+            {
+                var result = await WorkspaceApi.GetUserWorkspaces();
+                if (result is not null && result.IsSuccess && result.Data is not null)
+                {
+                    myWorkspaces = result.Data;
+                }
+            }
+        }
+        catch
+        {
+            // Layout seviyesinde sessiz geç
+        }
+    }
+}

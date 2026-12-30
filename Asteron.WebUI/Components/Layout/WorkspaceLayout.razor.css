@@ -1,0 +1,187 @@
+.workspace-layout {
+    display: flex;
+    min-height: 100vh;
+    background-color: #ffffff;
+    color: #172b4d;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------------- SOL SIDEBAR ---------------- */
+.workspace-sidebar {
+    width: 268px;
+    flex-shrink: 0;
+    padding: 18px 14px;
+    background-color: #ffffff;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+    .sidebar-brand:hover {
+        opacity: 0.85;
+    }
+
+.sidebar-brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+}
+
+.sidebar-brand span {
+    font-size: 16px;
+    font-weight: 700;
+    color: #172b4d;
+    letter-spacing: -0.015em;
+    line-height: 1;
+}
+
+.sidebar-divider {
+    height: 1px;
+    background-color: #e5e7eb;
+    margin: 14px 4px 16px;
+}
+
+.sidebar-section-title {
+    padding: 0 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #626f86;
+    letter-spacing: 0.01em;
+}
+
+.sidebar-workspace {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    color: #172b4d;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sidebar-workspace-logo {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    background-color: #10b981;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.sidebar-workspace-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------------- MENÜ LİNKLERİ ---------------- */
+.sidebar-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sidebar-link,
+.sidebar-link:link,
+.sidebar-link:visited,
+::deep .sidebar-link,
+::deep .sidebar-link:link,
+::deep .sidebar-link:visited {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    color: #172b4d;
+    opacity: 0.85;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+    .sidebar-link[href="/logout"]:hover,
+    .sidebar-link[href="/logout"]:hover i{
+        color: #ef4444 !important;
+        background-color: rgba(239, 68, 68, 0.08) !important;
+    }
+
+    .sidebar-link:hover,
+    ::deep .sidebar-link:hover {
+        background-color: #f1f2f4;
+        color: #172b4d;
+        opacity: 0.85;
+        text-decoration: none;
+    }
+
+    ::deep .sidebar-link.active,
+    ::deep .sidebar-link.active:link,
+    ::deep .sidebar-link.active:visited {
+        background-color: #e9f2ff;
+        border-color: #85b8ff;
+        color: #0c66e4;
+        font-weight: 500;
+        text-decoration: none;
+    }
+
+        ::deep .sidebar-link.active i {
+            color: #0c66e4;
+        }
+
+    .sidebar-link i,
+    ::deep .sidebar-link i {
+        width: 18px;
+        text-align: center;
+        font-size: 15px;
+        line-height: 1;
+        color: #44546f;
+        flex-shrink: 0;
+    }
+
+/* ---------------- ANA İÇERİK ---------------- */
+.workspace-main {
+    flex: 1;
+    min-width: 0;
+    padding: 24px 32px 48px;
+    background-color: #ffffff;
+}
+
+@media (max-width: 900px) {
+    .workspace-layout {
+        flex-direction: column;
+    }
+
+    .workspace-sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .workspace-main {
+        padding: 20px 16px 36px;
+    }
+}

@@ -1,0 +1,134 @@
+﻿@page "/"
+@layout HomePageLayout
+
+@using Asteron.WebUI.Components.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation 
+
+<PageTitle>Asteron | Ana Sayfa</PageTitle>
+
+<!-- hero alanı -->
+<section class="hero-section"> 
+    <div class="hero-container">
+
+        <!-- sol kolon , başlık ; açıklama ; aksiyon butonları-->
+        <!-- kayıt ol , araçlar.-->
+        <div class="hero-content">
+            <h1 class="hero-title">
+                Uçtan uca ücretsiz, adaptif planlama ve akış deneyimi.
+            </h1>
+
+            <p class="hero-subtitle">
+                Dağınıklığı ve karmaşayı geride bırak; 
+                panolar, listeler ve çalışma alanlarıyla 
+                üretkenliğini Asteron ile açığa çıkar.
+            </p>
+
+            <div class="hero-cta-group">
+                <a href="/register" class="hero-btn-primary">
+                    Ücretsiz Kaydol
+                </a>
+                
+                <a href="#araclar" class="hero-btn-secondary">
+                    <span>Araçları Keşfet!</span>
+                    <i class="bi bi-arrow-right-circle"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- sağ kolon ; görsel-->
+        <div class="hero-media">
+            <div class="hero-media-placeholder">
+                <img src="/asteron-homepage-last.jpg" alt="Asteron çalışma alanı önizlemesi" class="hero-media-img" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- araçlar bölümü. -->
+
+<section id="araclar" class="tools-section">
+    <div class="tools-container">
+        <div class="tools-header">
+            <span class="tools-badge">Fonksiyonel Araçlar</span>
+            <h2 class="tools-title">İş akışını sadeleştiren temel araçlar</h2>
+            <p class="tools-subtitle">
+                Asteron tamamen ücretsizdir; panolar, çalışma alanları ve görev kartlarıyla ihtiyacın olan düzeni sunar.
+            </p>
+        </div>
+
+        <!-- kartlar -->
+
+        <div class="tools-grid">
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-gift"></i></div>
+                <h3>Tamamen Ücretsiz Kullanım</h3>
+                <p>Sürpriz paket kısıtları olmadan temel pano ve çalışma alanı deneyimine hemen başla.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-kanban"></i></div>
+                <h3>Görsel Panolar</h3>
+                <p>İş adımlarını sütunlar halinde takip et, kartları taşı ve sürecin hangi aşamada olduğunu anında gör.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-list-task"></i></div>
+                <h3>Listeler ve Görev Kartları</h3>
+                <p>Büyük işleri küçük görev kartlarına böl, listeler arasında ilerlet ve yapılacakları net bir sıraya koy.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-collection"></i></div>
+                <h3>Çalışma Alanları</h3>
+                <p>Projelerini ve ekiplerini ayrı çalışma alanlarında toplayarak her şeyi düzenli tut.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-people"></i></div>
+                <h3>Ekip İş Birliği</h3>
+                <p>Üyeleri çalışma alanına dahil et, sorumlulukları netleştir ve ortak hedeflerde hizalan.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-lightning-charge"></i></div>
+                <h3>Hızlı Durum Takibi</h3>
+                <p>Hangi işin başladığını, hangisinin devam ettiğini veya tamamlandığını tek bakışta yakala.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-diagram-3"></i></div>
+                <h3>Öncelik ve İş Akışı Düzeni</h3>
+                <p>Kritik görevleri öne çıkar, iş sıralamasını netleştir ve ekibin odak noktasını koru.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-layers"></i></div>
+                <h3>Çoklu Pano Yönetimi</h3>
+                <p>Farklı modülleri, sprintleri veya konuları ayrı panolara bölerek karmaşayı önle.</p>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon"><i class="bi bi-phone"></i></div>
+                <h3>Her Yerden Erişim</h3>
+                <p>Tarayıcı üzerinden çalışma alanlarına hızlıca bağlan ve görevlerini kaldığın yerden sürdür.</p>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("/dashboard", replace: true);
+        }
+    }
+}

@@ -1,0 +1,87 @@
+﻿
+<div class="list-options-overlay" @onclick="Close">
+    <div class="list-options-modal" @onclick:stopPropagation="true">
+
+        <div class="list-options-header">
+            <span>Liste İşlemleri</span>
+
+            <button type="button" @onclick="Close">
+                ×
+            </button>
+        </div>
+
+        <button type="button" @onclick="StartRename">
+            ✏️ Liste adını değiştir
+        </button>
+
+        <button type="button" @onclick="ArchiveList">
+            📦 Listeyi arşivle
+        </button>
+
+        <button type="button" @onclick="ArchiveCards">
+            🗃️ Listedeki tüm kartları arşivle
+        </button>
+
+        @if (_isRenaming)
+        {
+            <input type="text"
+                   @bind="_newName"
+                   @bind:event="oninput"
+                   placeholder="Yeni liste adı..." />
+
+            <button type="button" @onclick="SaveName">
+                Kaydet
+            </button>
+        }
+
+    </div>
+</div>
+
+@code {
+    [Parameter] public string ListName { get; set; } = "";
+
+    [Parameter] public EventCallback<string> OnRename { get; set; }
+
+    [Parameter] public EventCallback OnArchiveList { get; set; }
+
+    [Parameter] public EventCallback OnArchiveCards { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _isRenaming = false;
+    private string _newName = "";
+
+    private void StartRename()
+    {
+        _newName = ListName;
+        _isRenaming = true;
+    }
+
+    private async Task SaveName()
+    {
+        var name = _newName.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        await OnRename.InvokeAsync(name);
+        await Close();
+    }
+
+    private async Task ArchiveList()
+    {
+        await OnArchiveList.InvokeAsync();
+        await Close();
+    }
+
+    private async Task ArchiveCards()
+    {
+        await OnArchiveCards.InvokeAsync();
+        await Close();
+    }
+
+    private async Task Close()
+    {
+        await OnClose.InvokeAsync();
+    }
+}

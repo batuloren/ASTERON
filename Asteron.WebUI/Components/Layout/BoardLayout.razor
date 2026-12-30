@@ -1,0 +1,114 @@
+﻿@inherits LayoutComponentBase
+
+@using Asteron.WebUI.Components.Pages.Modals
+@using Asteron.WebUI.Services
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+
+@using Asteron.Shared.DTOs.Users
+@using Asteron.Shared.Models.User
+
+@using Asteron.Shared.DTOs.Boards
+@using Asteron.Shared.Models.Boards
+
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserApiService UserApi
+@inject BoardApiService BoardApi
+@inject NavigationManager Nav
+
+<div class="app-shell">
+    <header class="asteron-navbar">
+        <div class="nav-left">
+
+            <!-- 4 NOKTA İKON -->
+            <a href="/dashboard" class="apps-switcher-btn" title="Panolar/Dashboard">
+
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+
+                </svg>
+            </a>
+
+            <a href="/dashboard" class="brand-slot">
+                <img src="/asteron-logo.png" class="brand-logo" />
+                <h2 class="brand-title">Asteron</h2>
+            </a>
+        </div>
+
+        <!-- SOL TARAF BİTTİ -->
+        <!-- ORTA KISIM FİLTRE-->
+
+        <div class="nav-center">
+            <div class="search-box">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text"
+                       class="search-input"
+                       placeholder="Ara"
+                       @bind="searchQuery"
+                       @bind:event"oninput" />
+            </div>
+        </div>
+
+        <div class="nav-right">
+            <a href="/sss" class="help-btn" title="Sıkça Sorulan Sorular">
+                <span class="help-circle">?</span>
+                <span class="help-dot"></span>
+            </a>
+
+            <div class="user-avatar" title="@CurrentUser?.FullName">
+                <span>@GetInitials(userFullName)</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-body">
+
+        @Body
+
+    </main>
+
+</div>
+
+@code {
+
+    private string searchQuery = string.Empty;
+
+    private GetUserByIdResponse CurrentUser = new();
+    private string userFullName = string.Empty;
+
+    private Guid currentUserGuid;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        Guid.TryParse(currentUserId, out currentUserGuid);
+
+        var currentUser = await UserApi.GetById(currentUserGuid);
+
+        CurrentUser = currentUser.Data;
+        userFullName = CurrentUser.FullName;
+    }
+
+    private static string GetInitials(string? userFullName)
+    {
+        if (string.IsNullOrWhiteSpace(userFullName))
+            return "?";
+
+        var parts = userFullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 1)
+            return parts[0][0].ToString().ToUpperInvariant();
+
+        return $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant();
+    }
+}

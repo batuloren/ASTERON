@@ -1,0 +1,607 @@
+﻿@page "/board/{boardId:guid}"
+@rendermode InteractiveServer
+@layout BoardLayout
+
+@using Asteron.WebUI.Components.Layout
+
+@using Asteron.Shared.DTOs.Boards
+@using Asteron.Shared.DTOs.Lists
+@using Asteron.Shared.Models.Boards
+@using Asteron.Shared.Models.Lists
+@using Asteron.Shared.Models.TaskCards
+@using Asteron.Shared.Models.User
+@using Asteron.Shared.DTOs.TaskCards
+
+@using Asteron.WebUI.Services
+
+@using Asteron.WebUI.Components.Pages.BoardPageComponents
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+
+@attribute [Authorize]
+
+@inject BoardApiService BoardApi
+@inject ListApiService ListApi
+@inject UserApiService UserApi
+@inject TaskCardApiService TaskCardApi
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>@(CurrentBoard?.Name ?? "Pano") | Asteron</PageTitle>
+
+<div class="board-page">
+    <header class="board-topbar">
+
+        <!-- TOPBAR SOL KISIM. PANO ADI GÖSTERME VE DÜZENLEME.-->
+
+        <div class="topbar-left">
+            @if (isEditing && CurrentBoard is not null)
+            {
+                <input type="text"
+                       class="topbar-title-input"
+                       maxlength="60"
+                       @bind="draftName"
+                       @onkeydown="OnKeyDown"
+                       @onblur="SaveAsync"
+                       autofocus />
+            }
+            else
+            {
+                <button type="button" class="topbar-title-btn" @onclick="StartEdit">
+                    @(CurrentBoard?.Name ?? "Yükleniyor...")
+                </button>
+            }
+        </div>
+
+        <!-- TOPBAR SAĞ TARAF. KULLANICI ADI, PAYLAŞ , DAHA FAZLA SEÇENEK-->
+
+        <div class="topbar-right">
+
+            <div class="member-avatar" title="@(CurrentUser?.FullName ?? "Kullanıcı")">
+                <span>@GetInitials(CurrentUser?.FullName)</span>
+            </div>
+
+            <button type="button" class="share-btn" @onclick="OnShareClick">
+                <span class="share-icon">👤+</span>
+                <span>Paylaş</span>
+            </button>
+
+            <button type="button" class="archive-btn" @onclick="() => isArchiveOpen = !isArchiveOpen">
+                <span>📦</span>
+                <span>Arşiv</span>
+            </button>
+
+            <button type="button" class="more-btn" @onclick="OnMoreClick" aria-label="Daha Fazla Seçenek">
+                •••
+            </button>
+
+        </div>
+    </header>
+
+    <main class="board-canvas">
+        @if (isLoading)
+        {
+            <div class="board-status">Yükleniyor...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="board-status error">@errorMessage</div>
+        }
+        else if (CurrentBoard is null)
+        {
+            <div class="board-status">Pano bulunamadı!</div>
+        }
+        @if (isArchiveOpen)
+        {
+            <div class="archive-panel">
+                <h3>Arşiv</h3>
+
+                @if (ArchivedLists.Count == 0)
+                {
+                    <p>Arşivlenmiş liste bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="board-lists">
+                        @foreach (var list in ArchivedLists)
+                        {
+                            <div class="archive-list-wrapper">
+                                <BoardListColumn @key="list.Id"
+                                                 List="list"
+                                                 CurrentUserGuid="currentUserGuid" />
+
+                                <button type="button"
+                                        class="archive-delete-btn"
+                                        @onclick="() => ConfirmDeleteList(list.Id)">
+                                    Sil
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="board-lists">
+                @foreach (var list in Lists)
+                {
+                    if (list is null) continue;
+
+                    <BoardListColumn @key="list.Id"
+                                     @ref="ListComponents[list.Id]"
+                                     List="list"
+                                     CurrentUserGuid="currentUserGuid"
+                                     OnCardClicked="HandleCardClicked"
+                                     OnRenameList="RenameListAsync"
+                                     OnArchiveList="ArchiveListAsync"
+                                     OnArchiveAllCards="ArchiveAllCardsAsync" />
+                }
+
+                @if (isAddingList)
+                {
+                    <div class="add-list-box">
+                        <input type="text"
+                               class="add-list-input"
+                               placeholder="Liste adı..."
+                               @bind="newListName"
+                               @bind:event="oninput"
+                               @onkeydown="OnListKeyDown"
+                               autofocus />
+
+                        <div class="add-list-actions">
+                            <button type="button" class="add-list-submit-btn" @onclick="AddList">Ekle</button>
+                            <button type="button" class="add-list-cancel-btn" @onclick="() => isAddingList = false">İptal</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <button type="button"
+                            class="add-list-btn"
+                            @onclick="() => { newListName = string.Empty; isAddingList = true; }">
+                        + Liste Ekle
+                    </button>
+                }
+            </div>
+        }
+        @if (isDeleteConfirmOpen)
+        {
+            <div class="archive-confirm-overlay">
+                <div class="archive-confirm-modal">
+                    <h3>Listeyi sil</h3>
+                    <p>Bu listeyi silmek istediğine emin misin?</p>
+
+                    <div class="archive-confirm-actions">
+                        <button type="button"
+                                @onclick="() => isDeleteConfirmOpen = false">
+                            Vazgeç
+                        </button>
+
+                        <button type="button"
+                                @onclick="DeleteArchivedListAsync">
+                            Sil
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </main> 
+</div> 
+
+@code {
+    /*TOPBAR VARIABLES*/
+    /*---------------*/
+    [SupplyParameterFromQuery(Name = "modal")]
+    public bool Modal { get; set; }
+
+    [Parameter] public EventCallback<string> OnTitleUpdated { get; set; }
+    [Parameter] public EventCallback OnShareClicked { get; set; }
+    [Parameter] public EventCallback OnMoreClicked { get; set; }
+
+    private string draftName = string.Empty;
+    private bool isEditing = false;
+
+    private bool isAddingList = false;
+    private string newListName = string.Empty;
+
+    /*DEFAULT*/
+    private string errorMessage = string.Empty;
+    private bool isLoading = false;
+    private bool isArchiveOpen = false;
+    private bool isDeleteConfirmOpen = false;
+    private Guid selectedListId;
+
+    /*CURRENT USER INFORMATION*/
+    private string? currentUserId;
+
+    /*GUID CONVERSATION .TryParse(Guid)*/
+    public Guid currentUserGuid;
+
+    private GetUserByIdResponse? CurrentUser;
+
+    /*CURRENT BOARD ID {FROM PAGE URL (id:guid)}*/
+    [Parameter]
+    public Guid boardId { get; set; }
+
+    /*SINGLE RESPONSE -> CURRENT BOARD RESPONSE*/
+    private GetBoardByIdResponse? CurrentBoard;
+
+    /*LIST -> BOARD LISTS LISTS*/
+    private List<GetListsByBoardIdResponse> Lists = new();
+
+    private Dictionary<Guid, BoardListColumn> ListComponents = new();
+
+    /*arşivlenen listeler*/
+    private List<GetListsByBoardIdResponse> ArchivedLists = new();
+
+    /*arşivlenen listeyi silen kullanıcı*/
+    private Dictionary<Guid, Guid> ArchivedListDeleteUsers = new();
+
+    /*Sürüklenen listenin id'si.*/
+    private Guid? _draggedListId;
+
+    protected override async Task OnInitializedAsync() /*Blazor objesi kontrolü gibi.*/
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            currentUserId = state.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (Guid.TryParse(currentUserId, out currentUserGuid))
+            {
+                /*CURRENT USER*/
+                var currentUser = await UserApi.GetById(currentUserGuid);
+                CurrentUser = currentUser?.Data;
+            }
+
+            /*SINGLE VARIABLE -> BOARD BY GETBYID -> [Parameter] URL id = boardId -> return GETBOARDBYIDRESPONSE */
+            var board = await BoardApi.GetById(boardId);
+            CurrentBoard = board?.Data;
+
+            /* LIST -> LIST BY GETALLBYBOARDID -> [Parameter] URL id = boardId -> return GETLISTSBYBOARDIDRESPONSE */
+            if (CurrentBoard is not null)
+            {
+                var result = await ListApi.GetAllByBoardId(boardId);
+
+                if (result.IsSuccess)
+                {
+                    Lists = result.Data
+                        .Where(x => x.ArchivedAt == null)
+                        .OrderBy(x => x.Position)
+                        .ThenBy(x => x.CreatedAt)
+                        .ToList();
+
+                    ArchivedLists = result.Data
+                        .Where(x => x.ArchivedAt != null && x.DeletedAt == null)
+                        .ToList();
+                }
+            }
+            else
+            {
+                Lists = new();
+                ArchivedLists = new();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Veriler yüklenirken hata oluştu : {ex.Message}";
+            CurrentBoard = null;
+            Lists = new();
+            ArchivedLists = new();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /* SÜRÜKLEME FONKSİYONU */
+    private async Task MoveListTo(Guid targetListId)
+    {
+        if (_draggedListId is null || _draggedListId == targetListId)
+            return;
+
+        var draggedList = Lists.FirstOrDefault(x => x.Id == _draggedListId);
+        var targetList = Lists.FirstOrDefault(x => x.Id == targetListId);
+        _draggedListId = null;
+
+        if (draggedList is null || targetList is null)
+            return;
+
+        var oldIndex = Lists.IndexOf(draggedList);
+        var targetIndex = Lists.IndexOf(targetList);
+
+        // 1) Taşınanı çıkar
+        Lists.RemoveAt(oldIndex);
+
+        // 2) Yeni sıraya yerleştir (C'nin üstüne bırakınca C'nin yerine oturur)
+        Lists.Insert(targetIndex, draggedList);
+
+        // 3) 0, 1, 2, 3, 4 olarak yeniden numaralandır ve kaydet
+        for (int i = 0; i < Lists.Count; i++)
+        {
+            Lists[i].Position = i;
+
+            var res = await ListApi.Update(Lists[i].Id, new ListUpdateDTO
+            {
+                boardId = Lists[i].boardId,
+                Name = Lists[i].Name,
+                Position = i,
+                ArchivedAt = Lists[i].ArchivedAt,
+                ArchivedBy = Lists[i].ArchivedBy
+            });
+
+            if (res is { IsSuccess: false })
+            {
+                errorMessage = $"Liste sırası kaydedilemedi: {res.Message}";
+                return;
+            }
+        }
+
+        StateHasChanged();
+    }
+    /*TOPBAR FONKSİYONLARI*/
+
+    private void StartEdit()
+    {
+        if (CurrentBoard is null)
+            return;
+
+        draftName = CurrentBoard.Name ?? string.Empty;
+        isEditing = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        isEditing = false;
+
+        if (CurrentBoard is null)
+            return;
+
+        var trimed = draftName.Trim();
+        if (!string.IsNullOrWhiteSpace(trimed) && trimed != CurrentBoard.Name)
+        {
+            var updatedBoard = new BoardUpdateDTO
+            {
+                Name = trimed,
+                Description = CurrentBoard.Description,
+                workspaceId = CurrentBoard.workspaceId,
+                Position = CurrentBoard.Position,
+                ArchivedAt = CurrentBoard.ArchivedAt
+            };
+            CurrentBoard.Name = trimed;
+
+            await BoardApi.Update(boardId, updatedBoard);
+
+            if (OnTitleUpdated.HasDelegate)
+            {
+                await OnTitleUpdated.InvokeAsync(CurrentBoard.Name);
+            }
+        }
+    }
+
+    //PANO ADI DÜZENLEME İÇİN KEYEVENTS
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            isEditing = false;
+            await SaveAsync();
+        }
+        else if (e.Key == "Escape")
+        {
+            isEditing = false;
+        }
+    }
+
+    //LIST EKLEME İÇİN KEYEVENTS
+    private async Task OnListKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await AddList();
+        else if (e.Key == "Escape")
+            isAddingList = false;
+    }
+
+    //LİSTE EKLEME
+    private async Task AddList()
+    {
+        var name = newListName.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        var dto = new ListCreateDTO
+        {
+            boardId = boardId,
+            Name = name,
+            CreatedBy = currentUserGuid,
+        };
+
+        var res = await ListApi.Add(dto);
+
+        if (res?.Data is not null)
+        {
+            var created = res.Data;
+
+            Lists.Add(new GetListsByBoardIdResponse
+            {
+                Id = created.Id,
+                boardId = created.boardId,
+                Name = created.Name,
+                CreatedBy = currentUserGuid
+            });
+        }
+        newListName = string.Empty;
+        isAddingList = false;
+    }
+
+
+    private Task OnAddCard(Guid listId)
+    {
+        return Task.CompletedTask;
+    }
+
+    private static string GetInitials(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+            return "?";
+
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 1)
+            return parts[0][0].ToString().ToUpperInvariant();
+
+        return $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant();
+    }
+
+    private async Task OnShareClick()
+    {
+        if (OnShareClicked.HasDelegate)
+        {
+            await OnShareClicked.InvokeAsync();
+        }
+    }
+
+    private async Task OnMoreClick()
+    {
+        if (OnMoreClicked.HasDelegate)
+        {
+            await OnMoreClicked.InvokeAsync();
+        }
+    }
+
+    private Task HandleCardClicked(GetTaskCardListByListIdResponse card)
+    {
+        // Seçilen kartla yapılacak işlem (örneğin detay modalını açma)
+        return Task.CompletedTask;
+    }
+
+    //LISTE UPDATE
+    private async Task RenameListAsync((Guid ListId, string Name) data)
+    {
+        var list = Lists.FirstOrDefault(x => x.Id == data.ListId);
+
+        if(list is null)
+            return;
+
+        var dto = new ListUpdateDTO
+        {
+            boardId = list.boardId,
+            Name = data.Name,
+            ArchivedAt = null
+        };
+
+        var result = await ListApi.Update(data.ListId,dto);
+
+        if(result.IsSuccess)
+        {
+            list.Name = data.Name;
+        }
+    }
+
+    private async Task ArchiveListAsync(Guid listId)
+    {
+        var list = Lists.FirstOrDefault(x => x.Id == listId);
+
+        if(list is null)
+            return;
+
+        var dto = new ListUpdateDTO
+        {
+            boardId = list.boardId,
+            Name = list.Name,
+            ArchivedBy = currentUserGuid,
+            ArchivedAt = DateTimeOffset.UtcNow
+        };
+
+        var result = await ListApi.Update(listId,dto);
+
+        if(result.IsSuccess)
+        {
+            Lists.Remove(list);
+        }
+    }
+
+    private async Task ArchiveAllCardsAsync(Guid listId)
+    {
+        var list = Lists.FirstOrDefault(x => x.Id == listId);
+
+        if(list is null)
+            return;
+
+        var taskCards = await TaskCardApi.GetAllByListId(list.Id);
+
+        if(taskCards is null)
+            return;
+
+        foreach(var card in taskCards?.Data ?? new())
+        {
+            var dto = new TaskCardUpdateDTO
+                {
+                    Id = card.Id,
+                    listId = card.listId,
+                    Name = card.Name,
+                    Description = card.Description,
+                    Priority = card.Priority,
+                    DueDate = card.DueDate,
+                    Position = card.Position,
+                    DoneAt = card.DoneAt,
+                    ArchivedBy = currentUserGuid,
+                    ArchivedAt = DateTimeOffset.UtcNow
+                };
+
+            var result = await TaskCardApi.Update(card.Id, dto);
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = $"Kart arşivlenemedi: {card.Name}";
+                return;
+            }
+        }
+    }
+
+    //*DELETE*/
+    private void ConfirmDeleteList(Guid listId)
+    {
+        selectedListId = listId;
+        isDeleteConfirmOpen = true;
+
+    }
+
+    private async Task DeleteArchivedListAsync()
+    {
+        var list = ArchivedLists.FirstOrDefault(x => x.Id == selectedListId);
+
+        if (list is null)
+            return;
+
+        var dto = new ListUpdateDTO
+        {
+            boardId = list.boardId,
+            Name = list.Name,
+            ArchivedAt = list.ArchivedAt,
+            ArchivedBy = list.ArchivedBy,
+            DeletedBy = currentUserGuid,
+            DeletedAt = DateTime.UtcNow
+        };
+
+        var result = await ListApi.Update(list.Id, dto);
+
+        if (result.IsSuccess)
+        {
+            ArchivedLists.Remove(list);
+            isDeleteConfirmOpen = false;
+            selectedListId = Guid.Empty;
+        }
+        else
+        {
+            errorMessage = result.Message;
+        }
+    }
+}

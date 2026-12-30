@@ -1,0 +1,103 @@
+﻿@inherits LayoutComponentBase
+
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<div class="auth-container">
+
+    <div class="auth-left">
+
+        <a href="/" class="auth-brand">
+            <img src="asteron-logo.png" alt="Asteron" class="auth-logo" />
+            <span class="auth-brand-text">Asteron</span>
+        </a>
+
+        <div class="auth-intro">
+            <div class="intro-eyebrow">Çalışma Alanı Yönetimi</div>
+
+            <h1>Fikirlerini<br />gerçeğe dönüştür.</h1>
+
+            <p>
+                Ekiplerini organize et, projelerini yönet ve tüm çalışmalarını tek bir çalışma alanında birleştir.
+            </p>
+
+            <!-- Hero görselindeki arayüzle uyumlu sade pano önizlemesi -->
+            <div class="workspace-preview" aria-hidden="true">
+                <div class="preview-topbar">
+                    <div class="preview-workspace-name">
+                        <span class="preview-avatar-badge">A</span>
+                        <span>Benim Alanım</span>
+                    </div>
+                    <span class="preview-status-pill">Aktif Pano</span>
+                </div>
+
+                <div class="preview-columns">
+                    <div class="preview-col">
+                        <div class="preview-col-header">
+                            <span>Yapılıyor</span>
+                            <span class="preview-count">2</span>
+                        </div>
+
+                        <div class="preview-task-card">
+                            <span class="task-tag tag-high">Yüksek</span>
+                            <div class="task-title">Sprint görev dağılımı ve önceliklendirme</div>
+                            <div class="task-meta">
+                                <div class="task-progress">
+                                    <div class="task-progress-bar" style="width: 68%;"></div>
+                                </div>
+                                <span class="task-date">Bugün</span>
+                            </div>
+                        </div>
+
+                        <div class="preview-task-card">
+                            <span class="task-tag tag-mid">Orta</span>
+                            <div class="task-title">Ekip çalışma alanı yetkilendirmeleri</div>
+                        </div>
+                    </div>
+
+                    <div class="preview-col">
+                        <div class="preview-col-header">
+                            <span>Tamamlandı</span>
+                            <span class="preview-count">4</span>
+                        </div>
+
+                        <div class="preview-task-card completed">
+                            <span class="task-tag tag-done">Tamamlandı</span>
+                            <div class="task-title">Yeni pano şablonlarının yayına alınması</div>
+                            <div class="task-meta">
+                                <span class="task-check-text"><i class="bi bi-check2-circle"></i> Onaylandı</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-left-footer">
+            © 2026 Asteron. Tüm hakları saklıdır.
+        </div>
+
+    </div>
+
+    <div class="auth-right">
+        <div class="auth-content">
+            @Body
+        </div>
+    </div>
+
+</div>
+
+@code 
+{
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("/dashboard", replace: true);
+        }
+    }
+}

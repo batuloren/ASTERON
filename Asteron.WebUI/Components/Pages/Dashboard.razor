@@ -1,0 +1,480 @@
+﻿@page "/dashboard"
+@rendermode InteractiveServer
+@layout DashboardLayout
+@using Asteron.WebUI.Components.Pages.Modals
+@using Asteron.WebUI.Components.Layout
+@using Asteron.Shared.DTOs.Workspaces
+@using System.Security.Claims
+@using Asteron.Shared.DTOs.WorkspaceMembers
+@using Asteron.Shared.Models.WorkspaceMembers
+@using Asteron.Shared.Models.Workspaces
+@using Asteron.WebUI.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+
+@attribute [Authorize]
+
+@inject WorkspaceMemberApiService WorkspaceMembersApi
+@inject WorkspaceApiService WorkspaceApi
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationService Navigation
+
+<PageTitle>Asteron | Dashboard</PageTitle>
+
+@if (isLoading)
+{
+    <div class="dashboard-state">
+        Workspace'ler yükleniyor...
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="dashboard-error">
+        YETKİ DÜZEYİ YETERSİZ! <a href="/logout"> LÜTFEN TEKRAR GİRİŞ SAĞLAYINIZ</a>
+        "401 UNAUTHORIZED"
+    </div>
+}
+else
+{
+    <!-- 1. SON GÖRÜNTÜLENENLER -->
+    <section class="recent-section" aria-label="Son görüntülenenler">
+        <div class="recent-section-header">
+            <span class="recent-clock-icon">◷</span>
+            <h2 class="recent-section-title">Son görüntülenenler</h2>
+        </div>
+
+        <div class="recent-placeholder-slot">
+            <!-- Şu an boş bırakıldı -->
+        </div>
+    </section>
+
+    @if (myWorkspaces.Count == 0 && sharedWorkspaces.Count == 0)
+    {
+        <div class="dashboard-empty">
+            <h3>Henüz Workspace'in bulunmuyor.</h3>
+            <p>İlk çalışma alanını oluşturarak başlayabilirsin.</p>
+
+            <button type="button" class="create-button" @onclick="CreateWorkspace">
+                + Yeni Çalışma Alanı
+            </button>
+        </div>
+    }
+
+    <!-- 2. ÇALIŞMA ALANLARINIZ -->
+    <section class="workspace-section" aria-label="Çalışma Alanlarınız">
+        <div class="section-title">
+            <div class="section-title-left">
+                <h2>ÇALIŞMA ALANLARINIZ</h2>
+                <span class="section-count">@myWorkspaces.Count Workspace</span>
+            </div>
+
+            <button type="button" class="add-workspace-btn" @onclick="CreateWorkspace">
+                <span>+</span>
+                <span>Yeni çalışma alanı</span>
+            </button>
+        </div>
+
+        @if (editingWorkspaceId.HasValue)
+        {
+            <div class="edit-outside-backdrop" @onclick="SaveEdit"></div>
+        }
+
+        <div class="workspace-grid">
+            @foreach (var workspace in myWorkspaces.Where(w => !w.ArchivedAt.HasValue))
+            {
+                var isEditing = editingWorkspaceId == workspace.Id;
+
+                <div class="workspace-card @(isEditing ? "is-editing" : "")"
+                     @key="workspace.Id">
+
+                    <div class="workspace-card-header">
+                        <div class="workspace-card-actions">
+                            <!-- DÜZENLE BUTONU -->
+                            <button type="button"
+                                    class="card-action-btn edit-btn"
+                                    title="Düzenle"
+                                    @onclick="() => StartEdit(workspace)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                </svg>
+                            </button>
+
+                            <!-- ARŞİVLEME BUTONU -->
+                            <button type="button"
+                                    class="card-action-btn archive-btn"
+                                    title="Arşivle"
+                                    @onclick="() => OpenArchiveModal(workspace)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                                    <rect x="1" y="3" width="22" height="5"></rect>
+                                    <line x1="10" y1="12" x2="14" y2="12"></line>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="workspace-icon">
+                            @(string.IsNullOrEmpty(workspace.Name)
+                                ? "?"
+                                : workspace.Name.Substring(0, 1).ToUpper())
+                        </div>
+                    </div>
+
+                    <!-- ORTA KISIM: NORMAL GÖRÜNÜM VEYA DÜZENLEME INPUT ALANLARI -->
+                    <div class="workspace-card-body">
+                        @if (isEditing)
+                        {
+                            <input type="text"
+                                   class="workspace-edit-input"
+                                   placeholder="Çalışma alanı adı"
+                                   @bind="editName"
+                                   @bind:event="oninput"
+                                   @onkeydown="HandleEditKeyDown" />
+
+                            <textarea class="workspace-edit-textarea"
+                                      rows="2"
+                                      placeholder="Açıklama girin..."
+                                      @bind="editDescription"
+                                      @bind:event="oninput"></textarea>
+                        }
+                        else
+                        {
+                            <h3>@workspace.Name</h3>
+
+                            <p>
+                                @(string.IsNullOrWhiteSpace(workspace.Description)
+                                    ? "Açıklama bulunmuyor."
+                                    : workspace.Description)
+                            </p>
+                        }
+                    </div>
+
+                    <!-- ALT KISIM: WORKSPACE'E GİRİŞ BUTONU -->
+                    <div class="workspace-card-footer">
+                        <button type="button"
+                                class="workspace-open-btn"
+                                disabled="@isEditing"
+                                @onclick="() => OpenWorkspace(workspace.Id)">
+                            <span>@(isEditing ? "Kaydetmek için boş alana tıklayın" : "Workspace'i aç")</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                </div>
+
+            }
+
+            <!-- Yeni workspace ekleme kart alanı -->
+            <button type="button"
+                    class="workspace-add-card"
+                    @onclick="CreateWorkspace">
+                <span class="workspace-add-plus">+</span>
+                <span class="workspace-add-label">Yeni çalışma alanı ekle</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- 3. KONUK ÇALIŞMA ALANLARI -->
+    @if (sharedWorkspaces.Count > 0)
+    {
+        <section class="workspace-section" aria-label="Konuk Çalışma Alanları">
+            <div class="section-title">
+                <div class="section-title-left">
+                    <h2>KONUK ÇALIŞMA ALANLARI</h2>
+                    <span class="section-count">@sharedWorkspaces.Count Workspace</span>
+                </div>
+            </div>
+
+            <div class="workspace-grid">
+                @foreach (var workspace in sharedWorkspaces)
+                {
+                    <div class="workspace-card is-guest"
+                         @key="workspace.Id">
+
+                        <div class="workspace-card-header">
+                            <div class="workspace-icon is-guest-icon">
+                                <span>↗</span>
+                            </div>
+                        </div>
+
+                        <div class="workspace-card-body">
+                            <h3>@workspace.Name</h3>
+
+                            <p>
+                                @(string.IsNullOrWhiteSpace(workspace.Description)
+                                    ? "Açıklama bulunmuyor."
+                                    : workspace.Description)
+                            </p>
+                        </div>
+
+                        <div class="workspace-card-footer">
+                            <button type="button"
+                                    class="workspace-open-btn"
+                                    @onclick="() => OpenWorkspace(workspace.Id)">
+                                <span>Workspace'i aç</span>
+                                <span>→</span>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+}
+
+<CreateWorkspaceModal IsVisible="@isModalOpen"
+                      OnClose="@(() => isModalOpen = false)"
+                      OnCreated="@ReloadWorkspaces" />
+
+@if (workspaceToArchive is not null)
+{
+    <div class="archive-modal-overlay" @onclick="CloseArchiveModal">
+        <div class="archive-modal-box" @onclick:stopPropagation="true">
+            <h4>Çalışma Alanını Arşivle</h4>
+            <p>
+                <strong>@workspaceToArchive.Name</strong> çalışma alanını arşivlemek istediğinize emin misiniz?
+            </p>
+            <div class="archive-modal-actions">
+                <button type="button"
+                        class="btn-cancel"
+                        disabled="@isArchiving"
+                        @onclick="CloseArchiveModal">
+                    Vazgeç
+                </button>
+                <button type="button"
+                        class="btn-confirm-archive"
+                        disabled="@isArchiving"
+                        @onclick="ConfirmArchive">
+                    @(isArchiving ? "Arşivleniyor..." : "Evet, Arşivle")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<WorkspaceListDTO> myWorkspaces = new();
+    private List<WorkspaceListDTO> sharedWorkspaces = new();
+    private string? currentUserId;
+    private string? errorMessage;
+    private bool isLoading = true;
+    private bool isModalOpen = false;
+
+    /* EDIT */
+    private Guid? editingWorkspaceId = null;
+    private string editName = string.Empty;
+    private string editDescription = string.Empty;
+    private bool isSaving = false;
+
+    /* ARCHIVE */
+    private WorkspaceListDTO? workspaceToArchive = null;
+    private bool isArchiving = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        var isAuthenticated = state.User.Identity?.IsAuthenticated ?? false;
+
+        if (!isAuthenticated)
+        {
+            Navigation.NavigateTo("/", forceLoad: true);
+            return;
+        }
+
+        currentUserId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        await ReloadWorkspaces();
+    }
+
+    private async Task LoadMyWorkspaces()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            currentUserId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var result = await WorkspaceApi.GetUserWorkspaces();
+
+            if (result is null || !result.IsSuccess)
+            {
+                errorMessage = result?.Message ?? "Kullanıcı çalışma alanı listesi alınamadı.";
+                myWorkspaces = new();
+                return;
+            }
+
+            myWorkspaces = result.Data;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Yetkilendirme geçersiz: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task GetSharedWorkspaces()
+    {
+        errorMessage = null;
+        isLoading = true;
+
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            currentUserId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var result = await WorkspaceApi.GetSharedWorkspaces();
+
+            if (result is null || !result.IsSuccess)
+            {
+                errorMessage = result?.Message ?? "Kullanıcı ile paylaşılan çalışma alanları bulunamadı!";
+                sharedWorkspaces = new();
+                return;
+            }
+
+            sharedWorkspaces = result.Data;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"GetWorkspaceMembers hatası: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OpenWorkspace(Guid workspaceId)
+    {
+        Navigation.NavigateTo($"/workspace/{workspaceId}");
+    }
+
+    private async Task ReloadWorkspaces()
+    {
+        await LoadMyWorkspaces();
+        await GetSharedWorkspaces();
+    }
+
+    private void CreateWorkspace()
+    {
+        isModalOpen = true;
+    }
+
+    private void StartEdit(WorkspaceListDTO workspace)
+    {
+        editingWorkspaceId = workspace.Id;
+        editName = workspace.Name ?? string.Empty;
+        editDescription = workspace.Description ?? string.Empty;
+    }
+
+    private async Task HandleEditKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SaveEdit();
+        }
+        else if (e.Key == "Escape")
+        {
+            editingWorkspaceId = null;
+        }
+    }
+
+    private async Task SaveEdit()
+    {
+        if (!editingWorkspaceId.HasValue || isSaving)
+        {
+            return;
+        }
+
+        var targetId = editingWorkspaceId.Value;
+        var targetWorkspace = myWorkspaces.FirstOrDefault(w => w.Id == targetId);
+
+        if (targetWorkspace is null || string.IsNullOrWhiteSpace(editName) ||
+            (targetWorkspace.Name == editName.Trim() && (targetWorkspace.Description ?? "") == editDescription.Trim()))
+        {
+            editingWorkspaceId = null;
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            var updateDto = new WorkspaceUpdateDTO
+            {
+                Name = editName.Trim(),
+                Description = editDescription.Trim()
+            };
+
+            var result = await WorkspaceApi.Update(targetId, updateDto);
+
+            if (result is not null && result.IsSuccess)
+            {
+                targetWorkspace.Name = editName.Trim();
+                targetWorkspace.Description = editDescription.Trim();
+            }
+            else
+            {
+                errorMessage = result?.Message ?? "Çalışma alanı güncellenemedi.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Güncelleme hatası: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+            editingWorkspaceId = null;
+        }
+    }
+
+    private void OpenArchiveModal(WorkspaceListDTO workspace)
+    {
+        editingWorkspaceId = null;
+        workspaceToArchive = workspace;
+    }
+
+    private void CloseArchiveModal()
+    {
+        if (!isArchiving)
+        {
+            workspaceToArchive = null;
+        }
+    }
+
+    private async Task ConfirmArchive()
+    {
+        if (workspaceToArchive is null || isArchiving)
+        {
+            return;
+        }
+
+        isArchiving = true;
+
+        try
+        {
+            var result = await WorkspaceApi.Archive(workspaceToArchive.Id);
+
+            if (result is not null && result.IsSuccess)
+            {
+                myWorkspaces.RemoveAll(w => w.Id == workspaceToArchive.Id);
+                workspaceToArchive = null;
+            }
+            else
+            {
+                errorMessage = result?.Message ?? "Çalışma alanı arşivlenemedi.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Arşivleme hatası: {ex.Message}";
+        }
+        finally
+        {
+            isArchiving = false;
+        }
+    }
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="../Asteron.Business/Asteron.Business.csproj" />
+  <Project Path="../Asteron.DataAccess/Asteron.DataAccess.csproj" />
+  <Project Path="../Asteron.Shared/Asteron.Shared.csproj" />
+  <Project Path="../Asteron.WebAPI/Asteron.WebAPI.csproj" />
+  <Project Path="Asteron.WebUI/Asteron.WebUI.csproj" Id="670bc754-6911-4dc7-ad4c-61cee86693ae" />
+</Solution>

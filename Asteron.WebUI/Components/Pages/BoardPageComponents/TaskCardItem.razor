@@ -1,0 +1,91 @@
+﻿@using Asteron.Shared.DTOs.TaskCards
+@using Asteron.Shared.DTOs.TaskCardMembers
+@using Asteron.Shared.DTOs.TaskCardAttachments
+
+@using Asteron.Shared.Models.TaskCards
+@using Asteron.Shared.Models.TaskCardMembers
+@using Asteron.Shared.Models.TaskCardAttachments
+
+@using Asteron.WebUI.Services
+
+@inject TaskCardMemberApiService TaskCardMemberApi
+@inject TaskCardAttachmentApiService TaskCardAttachmentApi
+
+@if(Card is not null)
+{
+    <div class="task-card" @onclick="HandleCardClick">
+        <div class="task-card-title">@Card.Name</div>
+
+        @if(_isLoadingMeta)
+        {
+            <div class="task-card-meta">Yükleniyor...</div>
+        }
+
+        else
+        {
+            <div class="task-card-meta">
+                <span>Üye: @_members.Count</span>
+                <span>Ek: @_attachments.Count</span>
+            </div>
+        } 
+    </div>
+}
+@code {
+
+    //BoardListColumn'dan gelen tekil görev kartı objesi; zorunlu parametre 
+    [Parameter, EditorRequired]
+    public GetTaskCardListByListIdResponse Card { get; set; } = default!;
+
+    //Karta tıklandığında üst bileşene seçilen kartı haber veren callback olayı
+    [Parameter]
+    public EventCallback<GetTaskCardListByListIdResponse> OnCardSelected { get; set; }
+
+    //Bu karta ait üyelerin tutulduğu yerel private liste
+    private List<GetTaskCardMembersByTaskCardIdResponse> _members = new();
+
+    //Bu karta ait eklerin tutulduğu yerel private liste
+    private List<GetTaskCardAttachmentsByTaskCardIdResponse> _attachments = new();
+
+    //Üye ve ek bilgilerin yüklenip yüklenmediğini tutan FLAG
+    private bool _isLoadingMeta = true;
+
+    //En son hangi kartın detaylarının çekildiğini takip eden gereksiz tekrar isteği önleyen Id
+    private Guid _loadedCardId = Guid.Empty;
+
+
+    //Parametre ilk geldiğinde veya değiştiğinde çalışan döngü OnParameterSetAsync()
+
+    protected override async Task OnParametersSetAsync()
+    {
+        //Kart null ile veya bu kartın verileri zaten çekildiyse metoddan çık.
+        if (Card is null || Card.Id == _loadedCardId)
+            return;
+
+        //Çekilen kartın Id'sinin kaydedip yükleme durumunu aktif yapıyoruz.
+        _loadedCardId = Card.Id;
+        _isLoadingMeta = true;
+
+        try
+        {
+            //Card.Id ile bu karta ait üyeleri çekiyor, null dönerse boş liste atıyoruz.
+            var membersRes = await TaskCardMemberApi.GetByTaskCardIdAsync(Card.Id);
+            _members = membersRes?.Data ?? new();
+
+            var attachmentsRes = await TaskCardAttachmentApi.GetByTaskCardIdAsync(Card.Id);
+            _attachments = attachmentsRes?.Data ?? new();
+        }
+
+        finally
+        {
+            _isLoadingMeta = false;
+        }
+    }
+
+    private async Task HandleCardClick()
+    {
+        if(OnCardSelected.HasDelegate)
+        {
+            await OnCardSelected.InvokeAsync(Card);
+        }
+    }
+}

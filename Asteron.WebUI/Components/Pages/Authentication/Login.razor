@@ -1,0 +1,67 @@
+﻿@page "/login"
+@layout AuthLayout
+@using Asteron.WebUI.Components.Layout
+
+<PageTitle>Asteron | Giriş</PageTitle>
+
+<div class="login-page">
+    <div class="login-card">
+
+        <div class="login-heading">
+            <span class="login-eyebrow">ASTERON HESABIN</span>
+            <h2>Merhaba,</h2>
+            <p>Çalışma alanına devam etmek için giriş yap.</p>
+        </div>
+
+        <form method="post" action="/auth/login">
+
+            <AntiforgeryToken />
+
+            <div class="login-field">
+                <label>E-posta adresi</label>
+                <input type="email"
+                       name="Email"
+                       class="login-input"
+                       placeholder="ornek@mail.com"
+                       required />
+            </div>
+
+            <div class="login-field">
+                <label>Şifre</label>
+                <input type="password"
+                       name="Password"
+                       class="login-input"
+                       placeholder="Şifrenizi girin"
+                       required />
+            </div>
+
+            @if (ErrorMessage == "invalid")
+            {
+                <div class="login-error">
+                    E-posta veya şifre hatalı.
+                </div>
+            }
+            else if (ErrorMessage == "empty")
+            {
+                <div class="login-error">
+                    E-posta ve şifre zorunludur.
+                </div>
+            }
+
+            <button type="submit" class="login-submit">
+                Giriş Yap
+            </button>
+
+        </form>
+
+        <div class="login-register">
+            Hesabın yok mu? <a href="/register">Kayıt ol</a>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorMessage { get; set; }
+}

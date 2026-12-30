@@ -1,0 +1,56 @@
+.list-options-overlay {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 9999;
+    width: 260px;
+}
+
+.list-options-modal {
+    width: 100%;
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+}
+
+.list-options-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+    .list-options-header button {
+        border: none;
+        background: transparent;
+        font-size: 22px;
+        cursor: pointer;
+    }
+
+.list-options-modal > button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+    .list-options-modal > button:hover {
+        background: #f1f3f5;
+    }
+
+.list-options-modal input {
+    width: 100%;
+    padding: 9px;
+    margin-top: 10px;
+    border: 1px solid #d5d9df;
+    border-radius: 6px;
+    box-sizing: border-box;
+}

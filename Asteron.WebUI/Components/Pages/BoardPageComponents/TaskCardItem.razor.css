@@ -1,0 +1,31 @@
+.task-card {
+    background-color: #ffffff;
+    border: 1px solid #dfe1e6;
+    border-radius: 6px;
+    padding: 9px 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(9, 30, 66, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+    .task-card:hover {
+        background-color: #fafbfc;
+        border-color: #6b4eff;
+    }
+
+.task-card-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #172b4d;
+    word-break: break-word;
+}
+
+.task-card-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 0.76rem;
+    color: #5e6c84;
+}

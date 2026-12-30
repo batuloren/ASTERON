@@ -1,0 +1,132 @@
+﻿@inject WorkspaceApiService WorkspaceApiModal
+
+@using Asteron.WebUI.Services
+@using Asteron.Shared.DTOs.Workspaces
+
+@if (IsVisible)
+{
+    <div class="modal-overlay">
+        <div class="workspace-modal">
+
+            <div class="modal-header">
+                <div>
+                    <h2>Yeni çalışma alanı</h2>
+                    <p>Ekibinle birlikte çalışmaya başlamak için bir alan oluştur.</p>
+                </div>
+
+                <button type="button" class="close-button" @onclick="CloseModal">
+                    &times;
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="form-group">
+                    <label>Çalışma alanı adı</label>
+                    <input type="text"
+                           placeholder="Örn. Yazılım Ekibi"
+                           @bind="WorkspaceName" />
+                </div>
+
+                <div class="form-group">
+                    <label>Açıklama <span>(İsteğe bağlı)</span></label>
+                    <textarea rows="4"
+                              placeholder="Bu çalışma alanının amacını kısaca açıkla..."
+                              @bind="WorkspaceDescription"></textarea>
+                </div>
+
+                @if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    <div class="error-message">
+                        @ErrorMessage
+                    </div>
+                }
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="cancel-button" @onclick="CloseModal">
+                    Vazgeç
+                </button>
+
+                <button type="button" class="create-button" @onclick="CreateWorkspace" disabled="@IsLoading">
+                    @if (IsLoading)
+                    {
+                        <span>Oluşturuluyor...</span>
+                    }
+                    else
+                    {
+                        <span>+</span>
+                        <span>Çalışma Alanı Oluştur</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+
+}
+
+@code {
+    [Parameter]
+    public bool IsVisible { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback OnCreated { get; set; }
+
+    private string WorkspaceName { get; set; } = string.Empty;
+    private string WorkspaceDescription { get; set; } = string.Empty;
+
+    private bool IsLoading { get; set; } = false;
+    private string? ErrorMessage { get; set; }
+
+    private async Task CreateWorkspace()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+
+        try
+        {
+            var request = new WorkspaceCreateDTO
+            {
+                Name = WorkspaceName,
+                Description = WorkspaceDescription,
+            };
+
+            if (string.IsNullOrWhiteSpace(WorkspaceName))
+            {
+                ErrorMessage = "Lütfen bütün alanları doldurunuz!";
+                return;
+            }
+
+            var result = await WorkspaceApiModal.Add(request);
+
+            if (result.IsSuccess)
+            {
+                await OnCreated.InvokeAsync();
+                await CloseModal();
+            }
+            else
+            {
+                ErrorMessage = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"WorkspaceCreate Error : {ex}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        WorkspaceName = string.Empty;
+        WorkspaceDescription = string.Empty;
+        ErrorMessage = null;
+        await OnClose.InvokeAsync();
+    }
+}

@@ -1,0 +1,94 @@
+﻿@page "/register"
+@layout AuthLayout
+@rendermode InteractiveServer
+@using Asteron.Shared.DTOs.AuthDTOs
+@using Asteron.WebUI.Services
+@using Asteron.WebUI.Components.Layout
+@inject AuthService AuthService
+@inject NavigationService Navigation
+
+<PageTitle>Asteron | Kayıt</PageTitle>
+
+<div class="register-page">
+    <div class="register-card">
+        <div class="register-heading">
+            <span class="register-eyebrow">ASTERON HESABIN</span>
+            <h2>Aramıza katıl</h2>
+            <p>Çalışma alanını oluşturmak için hesap aç.</p>
+        </div>
+
+        <EditForm Model="@Model" OnValidSubmit="HandleRegister">
+            <DataAnnotationsValidator />
+
+            <div class="register-field">
+                <label>Ad Soyad</label>
+                <InputText @bind-Value="Model.FullName"
+                           class="register-input"
+                           placeholder="Adınız ve soyadınız"
+                           required />
+            </div>
+
+            <div class="register-field">
+                <label>E-posta adresi</label>
+                <InputText @bind-Value="Model.Email"
+                           type="email"
+                           class="register-input"
+                           placeholder="ornek@mail.com"
+                           required />
+            </div>
+
+            <div class="register-field">
+                <label>Şifre</label>
+                <InputText @bind-Value="Model.Password"
+                           type="password"
+                           class="register-input"
+                           placeholder="Şifrenizi oluşturun"
+                           required />
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="register-error">@errorMessage</div>
+            }
+
+            <button type="submit"
+                    class="register-submit"
+                    disabled="@isSubmitting">
+                @(isSubmitting ? "Kaydediliyor..." : "Hesap Oluştur")
+            </button>
+        </EditForm>
+
+        <div class="register-login">
+            Zaten hesabın var mı? <a href="/login">Giriş yap</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterRequest Model { get; set; } = new();
+    private string? errorMessage;
+    private bool isSubmitting;
+
+    private async Task HandleRegister()
+    {
+        errorMessage = null;
+        isSubmitting = true;
+
+        try
+        {
+            var result = await AuthService.RegisterAsync(Model);
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.Message ?? "Kayıt başarısız.";
+                return;
+            }
+
+            Navigation.NavigateTo("/login");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

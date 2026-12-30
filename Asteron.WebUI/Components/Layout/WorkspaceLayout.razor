@@ -1,0 +1,98 @@
+﻿@inherits LayoutComponentBase
+
+@using Microsoft.AspNetCore.Components.Routing
+@using Asteron.Shared.Models.Workspaces
+@using Asteron.WebUI.Services
+
+@inject NavigationService Navigation
+@inject WorkspaceApiService WorkspaceService
+
+<div class="workspace-layout">
+
+    <!-- sol sidebar -->
+    <aside class="workspace-sidebar">
+<a href="/" class="sidebar-brand">
+    <img src="asteron-logo.png" alt="Asteron" class="sidebar-brand-logo" />
+    <span>Asteron</span>
+</a> 
+                        <div class="sidebar-divider"></div>
+<nav class="sidebar-navigation" style="margin-bottom: 12px;">
+            <NavLink href="/dashboard"
+                     class="sidebar-link"
+                     ActiveClass="active"
+                     Match="NavLinkMatch.All">
+                <i class="bi bi-arrow-left"></i>
+                <span>Dashboard</span>
+            </NavLink>
+        </nav>
+
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-section-title">Çalışma Alanı</div>
+
+        <div class="sidebar-workspace">
+            <div class="sidebar-workspace-logo">
+                @(string.IsNullOrEmpty(WorkspaceName) ? "W" : WorkspaceName.Substring(0, 1).ToUpper())
+            </div>
+            <span class="sidebar-workspace-name">@WorkspaceName</span>
+        </div>
+
+        <nav class="sidebar-navigation">
+
+           <NavLink href="@($"/workspace/{WorkspaceId}")"
+                     class="sidebar-link"
+                     ActiveClass="active"
+                     Match="NavLinkMatch.All">
+                <i class="bi bi-kanban"></i>
+                <span>Panolar</span>
+            </NavLink>
+
+            <NavLink href="@($"/workspace/{WorkspaceId}/members")"
+                     class="sidebar-link"
+                     ActiveClass="active">
+                <i class="bi bi-people"></i>
+                <span>Üyeler</span>
+            </NavLink>
+
+        </nav>
+
+                <div class="sidebar-divider"></div>
+     <nav class="sidebar-navigation" style="margin-bottom: 12px;">
+
+            <a href="/logout" class="sidebar-link">
+                <i class="bi bi-box-arrow-right"></i>
+                <span >Çıkış Yap</span>
+            </a>
+        </nav>
+
+    </aside>
+
+    <main class="workspace-main">
+        @Body
+    </main>
+
+</div>
+
+@code {
+    private Guid WorkspaceId;
+    private string WorkspaceName = "Çalışma Alanı";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var segments = Navigation.ToBaseRelativePath(Navigation.CurrentUri)
+                                 .Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (segments.Length > 1 && Guid.TryParse(segments[1], out var id))
+        {
+            WorkspaceId = id;
+
+            var result = await WorkspaceService.GetById(WorkspaceId);
+
+            if (result.IsSuccess)
+            {
+                WorkspaceName = result.Data.Name;
+            }
+        }
+    }
+}

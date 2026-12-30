@@ -1,0 +1,259 @@
+﻿@page "/workspace/{WorkspaceId:guid}/members"
+@rendermode InteractiveServer
+@layout WorkspaceLayout
+
+@using Asteron.WebUI.Components.Layout
+@using Asteron.WebUI.Services
+@using Asteron.Shared.DTOs.Workspaces
+@using Asteron.Shared.DTOs.WorkspaceMembers
+@using Asteron.Shared.DTOs.Users
+@using Asteron.Shared.Models.WorkspaceMembers
+@using Asteron.Shared.Models.Workspaces
+@using Asteron.Shared.Models.User
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+
+@attribute [Authorize]
+
+@inject WorkspaceMemberApiService WorkspaceMembersService
+@inject WorkspaceApiService WorkspaceService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationService Navigation
+@inject UserApiService UserService
+
+<PageTitle>Asteron | Üyeler</PageTitle>
+
+@if (CurrentWorkspace != null)
+{
+    <div class="collaborators-header">
+        <div class="collaborators-title-group">
+            <h2 class="collaboratos-title">İşbirlikçiler</h2>
+            <span class="collaborators-quota">@(WorkspaceMembers.Count + 1)</span>
+        </div>
+    </div>
+
+    <div class="collaborators-tabs">
+        <button type="button" class="collaborators-tab is-active">
+            Üyeler (@(WorkspaceMembers.Count + 1))
+        </button>
+    </div>
+
+    <div class="collaborators-toolbar">
+        <p class="collaborators-description">
+            Çalışma Alanı üyeleri Çalışma Alanında görünür tüm panoları görüntüleyebilir,
+            bunlara katılabilir ve Çalışma Alanında yeni panolar oluşturabilir.
+        </p>
+
+        <button type="button" class="invite-member-btn" @onclick="OpenInviteModal">
+            <span class="invite-icon">👤+</span>
+            <span>Çalışma Alanı üyeleri davet et</span>
+        </button>
+    </div>
+
+    <div class="collaborators-filter-row">
+        <input type="text"
+        class="member-filter-input"
+        placeholder="İsme göre filtrele"
+        @bind="SearchQuery"
+        @bind:event="oninput" />
+    </div>
+
+    <div class="members-list">
+
+        @* Yönetici *@
+        @if (MemberUsers.TryGetValue(CurrentWorkspace.CreatedBy, out var admin)
+                                     && (string.IsNullOrWhiteSpace(SearchQuery) ||
+                                         admin.FullName.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)))
+        {
+            <div class="member-row">
+                <div class="member-info-left">
+                    <div class="member-avatar">
+                        @admin.FullName?.Substring(0, 1).ToUpper()
+                    </div>
+
+                    <div class="member-identity">
+                        <span class="member-name">@admin.FullName</span>
+                        <span class="member-username">@admin.Email</span>
+                    </div>
+                </div>
+
+                <div class="member-actions-right">
+                    <span class="role-badge-btn">Yönetici</span>
+                </div>
+            </div>
+        }
+        @* Normal üyeler *@
+        @foreach (var member in FilteredMembers)
+        {
+            @if (MemberUsers.TryGetValue(member.userId, out var user))
+            {
+                <div class="member-row" @key="member.userId">
+                    <div class="member-info-left">
+                        <div class="member-avatar">
+                            @user.FullName?.Substring(0, 1).ToUpper()
+                        </div>
+
+                        <div class="member-identity">
+                            <span class="member-name">@user.FullName</span>
+                            <span class="member-username">@user.Email</span>
+                        </div>
+                    </div>
+
+                    <div class="member-actions-right">
+                        <button type="button" 
+                        class="remove-member-btn" 
+                        @onclick="() => OpenRemoveModal(member.Id, user.FullName)">
+                            Kaldır
+                        </button>
+                        <span class="role-badge-btn">Üye</span>
+                    </div>
+                </div>
+            }
+        }
+
+    </div>
+
+    @if (memberIdToRemove.HasValue)
+    {
+        <div class="remove-modal-overlay" @onclick="CloseRemoveModal">
+            <div class="remove-modal-box" @onclick:stopPropagation="true">
+                <h4>Üyeyi Kaldır</h4>
+                <p>
+                    <strong>@memberNameToRemove</strong> adlı üyeyi çalışma alanından kaldırmak istediğinize emin misiniz?
+                </p>
+                <div class="remove-modal-actions">
+                    <button type="button"
+                    class="btn-cancel"
+                    disabled="@isRemoving"
+                    @onclick="CloseRemoveModal">
+                        Vazgeç
+                    </button>
+                    <button type="button"
+                    class="btn-confirm-remove"
+                    disabled="@isRemoving"
+                    @onclick="ConfirmRemoveMember">
+                        @(isRemoving ? "Kaldırılıyor..." : "Evet, Kaldır")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private GetWorkspaceByIdResponse CurrentWorkspace = new();
+    private List<GetWorkspaceMembersByWorkspaceIdResponse> WorkspaceMembers = new();
+    private Dictionary<Guid, GetUserByIdResponse> MemberUsers = new();
+
+    private string SearchQuery = "";
+
+    private Guid? memberIdToRemove = null; // userId int veya string ise tipini ona göre değiştir
+    private string? memberNameToRemove = null;
+    private bool isRemoving = false;
+
+    [Parameter]
+    public Guid WorkspaceId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var workspaceResult = await WorkspaceService.GetById(WorkspaceId);
+
+        if (workspaceResult.IsSuccess)
+        {
+            CurrentWorkspace = workspaceResult.Data;
+        }
+
+        await GetWorkspaceMembersRecords();
+        await GetWorkspaceMemberUsers();
+    }
+
+    public async Task GetWorkspaceMembersRecords()
+    {
+        var result = await WorkspaceMembersService.GetByWorkspaceIdAsync(WorkspaceId);
+
+        WorkspaceMembers = result.Data ?? new();
+    }
+
+    private async Task GetWorkspaceMemberUsers()
+    {
+        MemberUsers.Clear();
+
+        // Yönetici
+        var adminResult = await UserService.GetById(CurrentWorkspace.CreatedBy);
+
+        if (adminResult.IsSuccess && adminResult.Data != null)
+        {
+            MemberUsers[CurrentWorkspace.CreatedBy] = adminResult.Data;
+        }
+
+        // Üyeler
+        foreach (var member in WorkspaceMembers)
+        {
+            if (MemberUsers.ContainsKey(member.userId))
+                continue;
+
+            var result = await UserService.GetById(member.userId);
+
+            if (result.IsSuccess && result.Data != null)
+            {
+                MemberUsers[member.userId] = result.Data;
+            }
+        }
+    }
+
+    private IEnumerable<GetWorkspaceMembersByWorkspaceIdResponse> FilteredMembers =>
+        WorkspaceMembers.Where(member =>
+            member.userId != CurrentWorkspace.CreatedBy &&
+            (string.IsNullOrWhiteSpace(SearchQuery) ||
+             (MemberUsers.TryGetValue(member.userId, out var user) &&
+              user.FullName.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase))));
+
+    private async Task OpenInviteModal()
+    {
+
+    }
+
+    /* KALDIRMA */
+
+    private void OpenRemoveModal(Guid memberId, string? fullName)
+    {
+        memberIdToRemove = memberId;
+        memberNameToRemove = string.IsNullOrWhiteSpace(fullName) ? "Bu" : fullName;
+    }
+
+    private void CloseRemoveModal()
+    {
+        if (!isRemoving)
+        {
+            memberIdToRemove = null;
+            memberNameToRemove = null;
+        }
+    }
+
+    private async Task ConfirmRemoveMember()
+    {
+        if (!memberIdToRemove.HasValue || isRemoving)
+            return;
+
+        isRemoving = true;
+        try
+        {
+            var idToDelete = memberIdToRemove.Value;
+            memberIdToRemove = null;
+
+            await WorkspaceMembersService.DeleteAsync(idToDelete);
+            CloseRemoveModal();
+
+        await GetWorkspaceMembersRecords();
+        await GetWorkspaceMemberUsers();
+        StateHasChanged();
+
+        }
+        finally
+        {
+            isRemoving = false;
+        }
+    }
+
+}

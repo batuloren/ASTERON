@@ -1,0 +1,55 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+@rendermode InteractiveServer
+
+<div class="nav-dropdown">
+    <button type="button"
+            class="nav-item-btn @(_isOpen ? "open" : "")"
+            aria-expanded="@_isOpen"
+            @onclick="Toggle">
+        <span>Çözümler</span>
+        <i class="bi bi-chevron-down"></i>
+    </button>
+
+    @if (_isOpen)
+    {
+        <div class="dropdown-backdrop" @onclick="Close"></div>
+
+        <div class="nav-dropdown-menu" role="menu">
+            <a href="/cozumler/calisma-alanlari"
+               class="dropdown-card"
+               @onclick="Close">
+                <div class="dropdown-card-title">Çalışma Alanları ve Ekipler</div>
+                <div class="dropdown-card-desc">Ekiplerin ortak alanlarda düzenli çalışması</div>
+            </a>
+
+            <a href="/cozumler/pano-ve-gorevler"
+               class="dropdown-card"
+               @onclick="Close">
+                <div class="dropdown-card-title">Pano ve Görev Yönetimi</div>
+                <div class="dropdown-card-desc">Panolar, listeler ve görev kartları ile net iş akışı.</div>
+            </a>
+
+            <a href="/cozumler/proje-takibi"
+               class="dropdown-card"
+               @onclick="Close">
+                <div class="dropdown-card-title">Proje Takibi</div>
+                <div class="dropdown-card-desc">İlerleme durumunu tek yerden izleme</div>
+            </a>
+
+            <a href="/cozumler/bireysel-kullanim"
+               class="dropdown-card"
+               @onclick="Close">
+                <div class="dropdown-card-title">Bireysel Kullanım</div>
+                <div class="dropdown-card-desc">Kişisel planlama ve günlük görev düzeni</div>
+            </a>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _isOpen;
+
+    private void Toggle() => _isOpen = !_isOpen;
+
+    private void Close() => _isOpen = false;
+}
